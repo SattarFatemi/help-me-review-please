@@ -284,6 +284,7 @@ function ensureModulePositions(nodes) {
 }
 
 function renderGraph() {
+  hideTooltip();
   const nodes = visibleNodes();
   ensureModulePositions(nodes);
   const edges = visibleEdges();
@@ -620,8 +621,10 @@ function bindControls() {
   document.getElementById("zoom-in").addEventListener("click", () => setScale(state.transform.scale * 1.18));
   document.getElementById("zoom-out").addEventListener("click", () => setScale(state.transform.scale / 1.18));
   canvas.addEventListener("wheel", onWheel, { passive: false });
+  canvas.addEventListener("pointerdown", hideTooltip, { capture: true });
   canvas.addEventListener("pointerdown", startPan);
   canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerleave", hideTooltip);
   canvas.addEventListener("pointerup", endPointerAction);
   canvas.addEventListener("pointercancel", endPointerAction);
   canvas.addEventListener("click", () => {
@@ -636,6 +639,7 @@ function bindControls() {
     persistLayout();
   });
   window.addEventListener("resize", () => requestAnimationFrame(fitGraph));
+  window.addEventListener("blur", hideTooltip);
   window.addEventListener("pagehide", persistLayout);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") persistLayout();
@@ -680,6 +684,7 @@ function onPointerMove(event) {
     state.panning.moved ||= Math.hypot(event.clientX - state.panning.startX, event.clientY - state.panning.startY) > 3;
     applyTransform();
   }
+  if (!event.target.closest?.(".file-node, .module-node, .edge")) hideTooltip();
 }
 
 function endPointerAction(event) {
