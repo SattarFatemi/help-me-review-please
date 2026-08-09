@@ -80,6 +80,9 @@ h3 { font-size: 14px; margin-bottom: 6px; }
 .annotation-card.high { border-left-color: var(--red); }
 .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
 .badge { border: 1px solid var(--border); border-radius: 999px; color: var(--muted); padding: 2px 6px; font-size: 11px; }
+.annotation-location { margin: -3px 0 10px; color: var(--muted); font: 11px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; }
+.annotation-label { display: block; margin: 9px 0 3px; color: var(--text); font-size: 11px; }
+.annotation-copy { margin: 0; line-height: 1.55; }
 .evidence { padding-left: 18px; color: var(--muted); }
 .draft-button { margin-top: 8px; }
 

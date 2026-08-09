@@ -248,19 +248,27 @@ function showAnnotations(items) {
     }
     const title = document.createElement("h3");
     title.textContent = item.title;
-    const summary = document.createElement("p");
+    const location = element("div", "annotation-location");
+    location.textContent = annotationLocation(item);
+    const summaryLabel = element("strong", "annotation-label");
+    summaryLabel.textContent = "What changed";
+    const summary = element("p", "annotation-copy");
     summary.textContent = item.summary;
-    const details = element("p", "muted");
+    const detailsLabel = element("strong", "annotation-label");
+    detailsLabel.textContent = "Why it matters";
+    const details = element("p", "annotation-copy muted");
     details.textContent = item.details;
-    card.append(badges, title, summary, details);
+    card.append(badges, title, location, summaryLabel, summary, detailsLabel, details);
     if (item.evidence?.length) {
+      const evidenceLabel = element("strong", "annotation-label");
+      evidenceLabel.textContent = "Evidence";
       const list = element("ul", "evidence");
       for (const evidence of item.evidence) {
         const entry = document.createElement("li");
         entry.textContent = evidence;
         list.append(entry);
       }
-      card.append(list);
+      card.append(evidenceLabel, list);
     }
     if (item.kind === "finding") {
       const add = element("button", "draft-button");
@@ -488,6 +496,15 @@ function selectedLines() { return [...state.selected].map((id) => state.lineById
 function annotations() { return Array.isArray(state.analysis.annotations) ? state.analysis.annotations : []; }
 function fileSummary(path) { return state.analysis.files?.find((file) => file.path === path)?.summary || ""; }
 function commentLocation(item) { const anchor = item.anchors?.[0]; return anchor ? `${anchor.path}:${anchor.start_line}` : "MR overview"; }
+function annotationLocation(item) {
+  const anchors = item.anchors || [];
+  if (!anchors.length) return "MR overview";
+  const locations = anchors.map((anchor) => {
+    const range = anchor.start_line === anchor.end_line ? `${anchor.start_line}` : `${anchor.start_line}–${anchor.end_line}`;
+    return `${anchor.path}:${range}`;
+  });
+  return [...new Set(locations)].join(" · ");
+}
 function selectionLocation(selection) {
   if (!selection.length) return "MR overview";
   const first = selection[0];

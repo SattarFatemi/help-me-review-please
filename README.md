@@ -1,105 +1,69 @@
 # Help Me Review Please
 
-`help-me-review-please` is a Codex skill that turns a checked-out merge-request branch into a local, annotated review experience.
-
-It helps reviewers understand changes faster, focus on architecture and repository fit, track which hunks they have reviewed, ask questions about selected lines, and prepare comments for GitLab without granting the tool permission to post them.
+`help-me-review-please` is a Codex skill for reviewing a checked-out merge-request branch in a local browser UI.
 
 ![Help Me Review Please interface](assets/footages/help-me-review-please-banner.png)
 
-## Features
+## Install
 
-- Unified diff served on `127.0.0.1`
-- Explanations for every substantive diff hunk
-- Architecture-focused findings with evidence and confidence
-- Correctness, security, performance, operations, and test checks
-- Hover previews and pinned finding details
-- Per-hunk review progress
-- Selected-line questions through read-only, ephemeral `codex exec` calls
-- Per-question reasoning effort selection with a `medium` default
-- Animated character-wave feedback while Codex is answering
-- Editable review queue with clipboard export
-- Interactive MR relationship graph with expandable file modules
-- Dependency, call, test, event, queue, and other async relationship visualization
-- Persistent graph positions, expansion, selection, filters, and viewport across page navigation
-- Selected diff lines can focus their corresponding file node in the graph
-- No GitLab token or hosted service required
-
-## Requirements
-
-- Git
-- Python 3.10 or newer
-- Codex CLI installed and authenticated
-- A local checkout of the branch you want to review
-
-## Installation
-
-Copy or clone this repository into your Codex skills directory:
+Requirements: Git, Python 3.10+, and an authenticated Codex CLI.
 
 ```bash
 git clone https://github.com/SattarFatemi/help-me-review-please.git \
   ~/.codex/skills/help-me-review-please
 ```
 
-Start a new Codex session after installation so the skill is discovered.
+Start a new Codex session so the skill is discovered.
 
-## Usage
+## Review a Branch
 
-Check out and fetch the branch you want to review, then ask Codex:
+1. Check out the branch you want to review and open Codex from that repository.
+2. Ask Codex:
 
 ```text
 Use $help-me-review-please to review the current branch.
 ```
 
-To select a different base:
+To choose a specific base branch:
 
 ```text
 Use $help-me-review-please to review the current branch against origin/develop.
 ```
 
-Codex collects the committed branch diff, creates structured review annotations, starts the local UI, and returns its URL.
+3. Open the local URL returned by Codex. The review server runs only on `127.0.0.1`.
 
-## Review Workflow
+By default, the skill reviews committed changes only. Ask explicitly if you also want uncommitted changes considered.
 
-1. Read the MR overview and review focus.
-2. Move through the unified diff and inspect annotation markers.
-3. Mark hunks as reviewed to avoid skipping changes.
-4. Select unclear lines and ask Codex a focused question.
-5. Add useful findings or answers to the review queue.
-6. Edit and copy comments into the GitLab MR.
-7. Stop the local server from the UI when finished.
+## Use the Review UI
+
+### Diff View
+
+- Read the MR overview and file summaries first.
+- Open line markers to see **what changed**, **why it matters**, supporting evidence, and any reviewer finding.
+- Select one or more lines to ask Codex a focused question or locate the file in the graph.
+- Mark hunks as reviewed and use `j` / `k` to move between hunks.
+- Add useful findings to the review queue, edit them, and copy them into GitLab.
+
+### Graph View
+
+- Explore changed files and their inferred imports, calls, tests, events, queues, and async relationships.
+- Click a file to expand its functions, types, classes, or configuration sections.
+- Select a file or module to read its change description, code range, and related review notes.
+- Drag nodes, filter relationship types, search, zoom, and return to the corresponding diff.
+
+Layout, filters, selection, expansion, and review progress persist locally while you move between views.
+
+## Review Focus
+
+The skill prioritizes architecture and repository fit, then checks correctness, security, performance, operations, maintainability, and tests. It explains every substantive diff hunk and only raises findings when there is concrete reviewer-relevant evidence.
 
 ## Safety
 
-- The review server binds only to `127.0.0.1`.
-- Follow-up Codex calls use read-only sandboxing and ephemeral sessions.
-- The skill does not modify the reviewed repository.
+- The reviewed repository is not modified.
+- Follow-up Codex questions run read-only in ephemeral sessions.
+- The server is loopback-only and temporary.
 - The skill does not authenticate with GitLab or post comments automatically.
-- Uncommitted changes are excluded unless the user explicitly requests them.
-
-## Project Structure
-
-```text
-help-me-review-please/
-├── SKILL.md
-├── agents/openai.yaml
-├── assets/
-│   ├── app.js
-│   ├── footages/
-│   │   └── help-me-review-please-banner.png
-│   ├── graph.css
-│   ├── graph.html
-│   ├── graph.js
-│   ├── index.html
-│   └── styles.css
-├── references/
-│   ├── analysis-schema.json
-│   └── question-answer-schema.json
-└── scripts/
-    ├── build_relationship_graph.py
-    ├── collect_review_context.py
-    ├── launch_review.py
-    └── review_server.py
-```
+- Use **Stop server** in the UI when finished.
 
 ## Development
 
@@ -112,9 +76,3 @@ node --check assets/graph.js
 python3 -m json.tool references/analysis-schema.json >/dev/null
 python3 -m json.tool references/question-answer-schema.json >/dev/null
 ```
-
-Validate the skill with the `quick_validate.py` script bundled with Codex's `skill-creator` skill.
-
-## Status
-
-This is an intentionally small first version. GitLab API posting, browser extensions, hosted collaboration, and multiple AI providers are out of scope for now.

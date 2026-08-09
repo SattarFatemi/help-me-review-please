@@ -57,14 +57,7 @@ def build_relationship_graph(
                 "risk_count": sum(1 for entry in file_annotations if entry.get("kind") == "finding"),
                 "summary": file_summaries.get(path, ""),
                 "review_notes": [
-                    {
-                        "id": str(entry.get("id", "")),
-                        "kind": str(entry.get("kind", "explanation")),
-                        "category": str(entry.get("category", "explanation")),
-                        "severity": str(entry.get("severity", "info")),
-                        "title": str(entry.get("title", "")),
-                        "summary": str(entry.get("summary", "")),
-                    }
+                    review_note(entry)
                     for entry in sorted(
                         file_annotations,
                         key=lambda value: (
@@ -73,7 +66,12 @@ def build_relationship_graph(
                         ),
                     )[:20]
                 ],
-                "modules": extract_modules(path, source, changed_ranges.get(path, [])),
+                "modules": extract_modules(
+                    path,
+                    source,
+                    changed_ranges.get(path, []),
+                    file_annotations,
+                ),
             }
         )
 
@@ -128,6 +126,18 @@ def annotations_by_path(annotations: Iterable[object]) -> dict[str, list[dict[st
     return result
 
 
+def review_note(annotation: dict[str, Any]) -> dict[str, str]:
+    return {
+        "id": str(annotation.get("id", "")),
+        "kind": str(annotation.get("kind", "explanation")),
+        "category": str(annotation.get("category", "explanation")),
+        "severity": str(annotation.get("severity", "info")),
+        "title": str(annotation.get("title", "")),
+        "summary": str(annotation.get("summary", "")),
+        "details": str(annotation.get("details", "")),
+    }
+
+
 def change_counts(hunks: Iterable[object], path: str) -> tuple[int, int]:
     additions = 0
     deletions = 0
@@ -162,7 +172,12 @@ def infer_layer(path: str) -> str:
     return "support"
 
 
-def extract_modules(path: str, source: str, ranges: list[tuple[int, int]]) -> list[dict[str, Any]]:
+def extract_modules(
+    path: str,
+    source: str,
+    ranges: list[tuple[int, int]],
+    annotations: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     suffix = Path(path).suffix.lower()
     patterns: list[tuple[str, re.Pattern[str]]] = []
     if suffix == ".go":
@@ -196,9 +211,10 @@ def extract_modules(path: str, source: str, ranges: list[tuple[int, int]]) -> li
     elif suffix in {".tpl", ".html", ".tmpl"}:
         patterns = [("template", re.compile(r"^\s*\{\{[- ]*define\s+[\"']([^\"']+)[\"']"))]
 
-    modules: list[dict[str, Any]] = []
+    declarations: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
-    for line_number, line in enumerate(source.splitlines(), 1):
+    source_lines = source.splitlines()
+    for line_number, line in enumerate(source_lines, 1):
         for kind, pattern in patterns:
             match = pattern.search(line)
             if not match:
@@ -208,17 +224,71 @@ def extract_modules(path: str, source: str, ranges: list[tuple[int, int]]) -> li
             if key in seen:
                 break
             seen.add(key)
-            modules.append(
+            declarations.append(
                 {
                     "id": f"module:{path}:{line_number}:{name}",
                     "name": name,
                     "kind": kind,
                     "line": line_number,
-                    "changed": any(start <= line_number <= end for start, end in ranges),
                 }
             )
             break
-    return modules[:80]
+
+    modules: list[dict[str, Any]] = []
+    for index, module in enumerate(declarations[:80]):
+        end_line = (
+            declarations[index + 1]["line"] - 1
+            if index + 1 < len(declarations)
+            else max(len(source_lines), module["line"])
+        )
+        changed = any(start <= end_line and end >= module["line"] for start, end in ranges)
+        related = [
+            annotation
+            for annotation in annotations
+            if annotation_overlaps_range(annotation, path, module["line"], end_line)
+        ]
+        module.update(
+            {
+                "end_line": end_line,
+                "changed": changed,
+                "summary": module_summary(module, changed, related),
+                "review_notes": [review_note(annotation) for annotation in related[:8]],
+            }
+        )
+        modules.append(module)
+    return modules
+
+
+def annotation_overlaps_range(
+    annotation: dict[str, Any], path: str, start_line: int, end_line: int
+) -> bool:
+    for anchor in annotation.get("anchors", []):
+        if not isinstance(anchor, dict) or anchor.get("path") != path:
+            continue
+        if anchor.get("side") == "old":
+            continue
+        anchor_start = anchor.get("start_line")
+        anchor_end = anchor.get("end_line")
+        if isinstance(anchor_start, int) and isinstance(anchor_end, int):
+            if anchor_start <= end_line and anchor_end >= start_line:
+                return True
+    return False
+
+
+def module_summary(
+    module: dict[str, Any], changed: bool, annotations: list[dict[str, Any]]
+) -> str:
+    summaries = []
+    for annotation in annotations:
+        summary = str(annotation.get("summary", "")).strip()
+        if summary and summary not in summaries:
+            summaries.append(summary)
+    subject = f"{module['kind']} {module['name']}"
+    if summaries:
+        return f"This MR changes {subject}. {' '.join(summaries[:2])}"
+    if changed:
+        return f"This MR changes code within {subject}. Open the diff to inspect the modified behavior and its surrounding context."
+    return f"This unchanged {subject} provides structural context for nearby code modified by the MR."
 
 
 def infer_edges(repository: Path, nodes: list[dict[str, Any]], sources: dict[str, str]) -> list[dict[str, Any]]:

@@ -470,8 +470,12 @@ function renderInspectorForNode(node) {
     root.append(overviewSection(node), reviewNotesSection(node), connectionSection(node), moduleSection(node));
   } else {
     const section = html("section", "inspector-section");
-    section.append(textBlock("Module", `${capitalize(node.kind)} declared at line ${node.line}.${node.changed ? " Its declaration is part of this MR." : " It provides context for changed code."}`));
-    root.append(section);
+    const heading = document.createElement("h2");
+    heading.textContent = "Change description";
+    const copy = html("p", "overview-copy");
+    copy.textContent = node.summary || `${capitalize(node.kind)} declared at line ${node.line}.${node.changed ? " Its code is affected by this MR." : " It provides context for nearby changes."}`;
+    section.append(heading, copy, textBlock("Code range", `${node.path}:${node.line}–${node.end_line || node.line}`));
+    root.append(section, reviewNotesSection(node));
   }
 }
 
@@ -498,6 +502,11 @@ function reviewNotesSection(node) {
     const summary = document.createElement("span");
     summary.textContent = note.summary;
     card.append(title, summary);
+    if (note.details) {
+      const details = html("p", "review-note-details");
+      details.textContent = note.details;
+      card.append(details);
+    }
     list.append(card);
   }
   if (!notes.length) list.textContent = "No file-specific findings or explanations were generated.";
@@ -866,7 +875,9 @@ function showNodeTooltip(node, event) {
   title.textContent = node.graphType === "file" ? node.label : node.name;
   const detail = document.createElement("span");
   detail.textContent = node.graphType === "file" ? `${capitalize(node.layer)} · ${node.modules.length} modules · ${node.risk_count} findings` : `${node.kind} · line ${node.line}${node.changed ? " · changed" : ""}`;
-  tooltip.append(title, detail);
+  const description = document.createElement("span");
+  description.textContent = truncate(node.summary || "Open this node to inspect its role in the MR.", 150);
+  tooltip.append(title, detail, description);
   tooltip.hidden = false;
   positionTooltip(event);
 }

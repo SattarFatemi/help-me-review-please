@@ -23,7 +23,10 @@
         "required": ["path", "summary"],
         "properties": {
           "path": {"type": "string"},
-          "summary": {"type": "string"}
+          "summary": {
+            "type": "string",
+            "description": "A concise two-sentence explanation of what changed in this file and its role in the merge request."
+          }
         }
       }
     },
@@ -40,8 +43,14 @@
           "severity": {"type": "string", "enum": ["info", "low", "medium", "high"]},
           "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
           "title": {"type": "string"},
-          "summary": {"type": "string"},
-          "details": {"type": "string"},
+          "summary": {
+            "type": "string",
+            "description": "One or two concise sentences explaining the observable behavior change at the anchored lines."
+          },
+          "details": {
+            "type": "string",
+            "description": "Two or three concise sentences explaining how the change participates in the wider flow, why it matters, and what the reviewer should verify."
+          },
           "evidence": {"type": "array", "items": {"type": "string"}},
           "suggested_comment": {"type": "string"},
           "anchors": {
