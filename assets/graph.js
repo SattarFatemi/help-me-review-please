@@ -26,7 +26,6 @@ const state = {
   dragging: null,
   panning: null,
   simulationFrame: null,
-  suppressCanvasClick: false,
   restoredPositions: {},
 };
 
@@ -627,11 +626,8 @@ function bindControls() {
   canvas.addEventListener("pointerleave", hideTooltip);
   canvas.addEventListener("pointerup", endPointerAction);
   canvas.addEventListener("pointercancel", endPointerAction);
-  canvas.addEventListener("click", () => {
-    if (state.suppressCanvasClick) {
-      state.suppressCanvasClick = false;
-      return;
-    }
+  canvas.addEventListener("click", (event) => {
+    if (event.target.closest?.(".file-node, .module-node, .edge")) return;
     if (state.panning?.moved) return;
     state.selected = null;
     renderEmptyInspector();
@@ -694,7 +690,6 @@ function endPointerAction(event) {
     position.fixed = drag.moved || drag.wasPinned;
     if (drag.moved) state.pinned.add(drag.id);
     state.dragging = null;
-    state.suppressCanvasClick = true;
     if (drag.moved) persistLayout();
     if (event.type !== "pointercancel") {
       if (!drag.moved && drag.node.graphType === "file") {
