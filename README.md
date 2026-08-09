@@ -13,6 +13,8 @@ It helps reviewers understand changes faster, focus on architecture and reposito
 - Hover previews and pinned finding details
 - Per-hunk review progress
 - Selected-line questions through read-only, ephemeral `codex exec` calls
+- Per-question reasoning effort selection with a `medium` default
+- Animated character-wave feedback while Codex is answering
 - Editable review queue with clipboard export
 - Interactive MR relationship graph with expandable file modules
 - Dependency, call, test, event, queue, and other async relationship visualization

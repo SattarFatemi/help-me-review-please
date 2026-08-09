@@ -53,7 +53,18 @@
         <div id="details-content" class="empty-state">Click an annotation marker to inspect it.</div>
       </section>
       <section class="question-section">
-        <h2>Ask About Lines</h2>
+        <div class="question-heading">
+          <h2>Ask About Lines</h2>
+          <label class="reasoning-control" for="reasoning-effort">
+            <span>Reasoning</span>
+            <select id="reasoning-effort">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="xhigh">XHigh</option>
+            </select>
+          </label>
+        </div>
         <p id="selection-label" class="muted">Select one or more diff lines.</p>
         <textarea id="question-input" rows="4" placeholder="Why is this placed here? Is there an existing pattern?"></textarea>
         <div class="question-actions">

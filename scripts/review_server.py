@@ -97,15 +97,19 @@ class ReviewHandler(SimpleHTTPRequestHandler):
             payload = self.read_json()
             question = str(payload.get("question", "")).strip()
             selection = payload.get("selection", [])
+            reasoning_effort = str(payload.get("reasoning_effort", "medium")).strip().lower()
             if not question:
                 raise ValueError("question is required")
             if not isinstance(selection, list):
                 raise ValueError("selection must be an array")
+            if reasoning_effort not in {"low", "medium", "high", "xhigh"}:
+                raise ValueError("reasoning_effort must be low, medium, high, or xhigh")
             answer = ask_codex(
                 context=self.server.context,
                 analysis=self.server.analysis,
                 selection=selection,
                 question=question,
+                reasoning_effort=reasoning_effort,
                 answer_schema=self.server.answer_schema,
             )
             self.send_json(answer)
@@ -138,6 +142,7 @@ def ask_codex(
     analysis: dict[str, Any],
     selection: list[object],
     question: str,
+    reasoning_effort: str,
     answer_schema: Path,
 ) -> dict[str, Any]:
     repository = Path(str(context["repository"])).resolve()
@@ -170,6 +175,8 @@ def ask_codex(
                 "read-only",
                 "--cd",
                 str(repository),
+                "--config",
+                f'model_reasoning_effort="{reasoning_effort}"',
                 "exec",
                 "--ephemeral",
                 "--output-schema",

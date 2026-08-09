@@ -10,6 +10,7 @@ const state = {
   lineById: new Map(),
   queue: [],
   reviewed: new Set(),
+  reasoningEffort: "medium",
 };
 
 const categories = ["architecture", "maintainability", "correctness", "security", "performance", "operations", "tests", "explanation"];
@@ -107,6 +108,7 @@ function renderHeader() {
   byId("branch-meta").textContent = `${context.branch} → ${context.base_ref} · ${context.files.length} changed files${context.has_uncommitted_changes ? " · uncommitted changes excluded" : ""}`;
   byId("overview-summary").textContent = state.analysis.overview?.summary || "No overview supplied.";
   byId("overview-intent").textContent = state.analysis.overview?.intent || "";
+  byId("reasoning-effort").value = state.reasoningEffort;
   updateProgress();
 }
 
@@ -332,13 +334,13 @@ async function askQuestion() {
   if (!question) return;
   const result = byId("question-result");
   result.className = "question-result spinner";
-  result.textContent = "Asking Codex…";
+  renderThinkingIndicator(result);
   byId("ask-button").disabled = true;
   try {
     const response = await fetch("/api/question", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, selection }),
+      body: JSON.stringify({ question, selection, reasoning_effort: state.reasoningEffort }),
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Question failed");
@@ -359,6 +361,21 @@ async function askQuestion() {
   } finally {
     updateSelection();
   }
+}
+
+function renderThinkingIndicator(root) {
+  root.replaceChildren();
+  const indicator = element("div", "thinking-indicator");
+  indicator.setAttribute("role", "status");
+  indicator.setAttribute("aria-label", "Asking Codex");
+  for (const [index, character] of [..."Asking Codex…"].entries()) {
+    const span = element("span", "thinking-character");
+    span.setAttribute("aria-hidden", "true");
+    span.textContent = character === " " ? "\u00a0" : character;
+    span.style.animationDelay = `${index * 65}ms`;
+    indicator.append(span);
+  }
+  root.append(indicator);
 }
 
 function addManualComment() {
@@ -426,6 +443,10 @@ function renderQueue() {
 
 function bindActions() {
   byId("question-input").addEventListener("input", updateSelection);
+  byId("reasoning-effort").addEventListener("change", (event) => {
+    state.reasoningEffort = event.target.value;
+    persistState();
+  });
   byId("ask-button").addEventListener("click", askQuestion);
   byId("add-comment-button").addEventListener("click", addManualComment);
   byId("show-in-graph-button").addEventListener("click", showSelectionInGraph);
@@ -485,9 +506,10 @@ function restoreState() {
     const saved = JSON.parse(localStorage.getItem(storageKey()) || "{}");
     state.queue = Array.isArray(saved.queue) ? saved.queue : [];
     state.reviewed = new Set(Array.isArray(saved.reviewed) ? saved.reviewed : []);
+    state.reasoningEffort = ["low", "medium", "high", "xhigh"].includes(saved.reasoningEffort) ? saved.reasoningEffort : "medium";
   } catch { state.queue = []; state.reviewed = new Set(); }
 }
-function persistState() { localStorage.setItem(storageKey(), JSON.stringify({ queue: state.queue, reviewed: [...state.reviewed] })); }
+function persistState() { localStorage.setItem(storageKey(), JSON.stringify({ queue: state.queue, reviewed: [...state.reviewed], reasoningEffort: state.reasoningEffort })); }
 function updateProgress() {
   const total = state.files.reduce((count, file) => count + file.hunks.length, 0);
   byId("progress-label").textContent = `${state.reviewed.size}/${total} hunks reviewed`;
