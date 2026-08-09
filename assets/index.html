@@ -51,7 +51,10 @@
         <h2>Ask About Lines</h2>
         <p id="selection-label" class="muted">Select one or more diff lines.</p>
         <textarea id="question-input" rows="4" placeholder="Why is this placed here? Is there an existing pattern?"></textarea>
-        <button id="ask-button" disabled>Ask Codex</button>
+        <div class="question-actions">
+          <button id="ask-button" disabled>Ask Codex</button>
+          <button id="add-comment-button" class="secondary" disabled>Add comment</button>
+        </div>
         <div id="question-result"></div>
       </section>
     </aside>

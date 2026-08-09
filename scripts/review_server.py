@@ -90,11 +90,11 @@ class ReviewHandler(SimpleHTTPRequestHandler):
         try:
             payload = self.read_json()
             question = str(payload.get("question", "")).strip()
-            selection = payload.get("selection")
+            selection = payload.get("selection", [])
             if not question:
                 raise ValueError("question is required")
-            if not isinstance(selection, list) or not selection:
-                raise ValueError("select at least one diff line")
+            if not isinstance(selection, list):
+                raise ValueError("selection must be an array")
             answer = ask_codex(
                 context=self.server.context,
                 analysis=self.server.analysis,

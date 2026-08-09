@@ -197,6 +197,7 @@ function renderHunk(file, hunk) {
 
     const code = element("span", "code");
     code.textContent = line.raw;
+    code.addEventListener("click", (event) => selectLine(line, event.shiftKey));
     row.append(oldNumber, newNumber, markerCell, code);
     container.append(row);
   }
@@ -309,8 +310,10 @@ function selectLine(line, extend) {
 
 function updateSelection() {
   const lines = selectedLines();
-  byId("selection-label").textContent = lines.length ? `${lines.length} line${lines.length === 1 ? "" : "s"} selected in ${lines[0].path}` : "Select one or more diff lines.";
-  byId("ask-button").disabled = !lines.length || !byId("question-input").value.trim();
+  const hasText = Boolean(byId("question-input").value.trim());
+  byId("selection-label").textContent = lines.length ? `${lines.length} line${lines.length === 1 ? "" : "s"} selected in ${lines[0].path}` : "No lines selected; the question or comment will apply to the whole MR.";
+  byId("ask-button").disabled = !hasText;
+  byId("add-comment-button").disabled = !hasText;
 }
 
 async function askQuestion() {
@@ -323,7 +326,7 @@ async function askQuestion() {
     type: line.type,
     text: line.raw,
   }));
-  if (!question || !selection.length) return;
+  if (!question) return;
   const result = byId("question-result");
   result.className = "question-result spinner";
   result.textContent = "Asking Codex…";
@@ -353,6 +356,20 @@ async function askQuestion() {
   } finally {
     updateSelection();
   }
+}
+
+function addManualComment() {
+  const input = byId("question-input");
+  const text = input.value.trim();
+  if (!text) return;
+  const selection = selectedLines().map((line) => ({
+    path: line.path,
+    old_line: line.oldLine,
+    new_line: line.newLine,
+  }));
+  addComment(selectionLocation(selection), text);
+  input.value = "";
+  updateSelection();
 }
 
 function addComment(location, text) {
@@ -400,6 +417,7 @@ function renderQueue() {
 function bindActions() {
   byId("question-input").addEventListener("input", updateSelection);
   byId("ask-button").addEventListener("click", askQuestion);
+  byId("add-comment-button").addEventListener("click", addManualComment);
   byId("copy-all").addEventListener("click", () => {
     if (!state.queue.length) return toast("Review queue is empty");
     copyText(state.queue.map(formatComment).join("\n\n---\n\n"));
@@ -427,7 +445,14 @@ function selectedLines() { return [...state.selected].map((id) => state.lineById
 function annotations() { return Array.isArray(state.analysis.annotations) ? state.analysis.annotations : []; }
 function fileSummary(path) { return state.analysis.files?.find((file) => file.path === path)?.summary || ""; }
 function commentLocation(item) { const anchor = item.anchors?.[0]; return anchor ? `${anchor.path}:${anchor.start_line}` : "MR overview"; }
-function selectionLocation(selection) { const line = selection[0]; return `${line.path}:${line.new_line ?? line.old_line}`; }
+function selectionLocation(selection) {
+  if (!selection.length) return "MR overview";
+  const first = selection[0];
+  const last = selection[selection.length - 1];
+  const firstLine = first.new_line ?? first.old_line;
+  const lastLine = last.new_line ?? last.old_line;
+  return first.path === last.path && firstLine !== lastLine ? `${first.path}:${firstLine}-${lastLine}` : `${first.path}:${firstLine}`;
+}
 function formatComment(item) { return `${item.location}\n\n${item.text.trim()}`; }
 function slug(value) { return value.replace(/[^a-zA-Z0-9_-]/g, "-"); }
 function element(tag, className) { const node = document.createElement(tag); node.className = className; return node; }
