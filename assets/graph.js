@@ -18,6 +18,7 @@ const state = {
   context: null,
   positions: new Map(),
   expanded: new Set(),
+  pinned: new Set(),
   hiddenEdgeTypes: new Set(),
   selected: null,
   query: "",
@@ -25,6 +26,7 @@ const state = {
   dragging: null,
   panning: null,
   simulationFrame: null,
+  suppressCanvasClick: false,
 };
 
 const canvas = document.getElementById("graph-canvas");
@@ -48,9 +50,11 @@ async function boot() {
   requestAnimationFrame(fitGraph);
 }
 
-function initializePositions() {
+function initializePositions(useSaved = true) {
   const width = Math.max(canvas.clientWidth, 800);
   const height = Math.max(canvas.clientHeight, 600);
+  const saved = useSaved ? loadLayout() : { positions: {}, pinned: [] };
+  state.pinned = new Set(saved.pinned || []);
   const grouped = new Map();
   for (const node of state.graph.nodes) {
     if (!grouped.has(node.layer)) grouped.set(node.layer, []);
@@ -63,14 +67,16 @@ function initializePositions() {
     nodes.forEach((node, index) => {
       const spread = Math.min(height - 180, Math.max(140, nodes.length * 90));
       const targetY = height / 2 - spread / 2 + (index + .5) * (spread / nodes.length);
+      const savedPosition = saved.positions?.[node.id];
       state.positions.set(node.id, {
         id: node.id,
         type: "file",
-        x: targetX + seededJitter(node.path, 32),
-        y: targetY + seededJitter(node.path + "y", 24),
+        x: savedPosition?.x ?? targetX + seededJitter(node.path, 32),
+        y: savedPosition?.y ?? targetY + seededJitter(node.path + "y", 24),
         vx: 0,
         vy: 0,
         layer,
+        fixed: state.pinned.has(node.id),
       });
     });
   });
@@ -309,6 +315,7 @@ function renderFileNode(node, connected) {
   group.setAttribute("transform", `translate(${position.x - 82}, ${position.y - 32})`);
   group.dataset.id = node.id;
   if (state.selected?.kind === "node" && state.selected.id === node.id) group.classList.add("selected");
+  if (state.pinned.has(node.id)) group.classList.add("pinned");
   if (state.selected && !connected.has(node.id)) group.classList.add("dimmed");
   if (matchesQuery(node)) group.classList.add("search-match");
 
@@ -346,6 +353,13 @@ function renderFileNode(node, connected) {
   expand.setAttribute("y", "54");
   expand.textContent = state.expanded.has(node.id) ? "−" : `+${node.modules.length}`;
   group.append(body, accent, title, path, additions, deletions, expand);
+  if (state.pinned.has(node.id)) {
+    const pin = svg("text", "pin-mark");
+    pin.setAttribute("x", "132");
+    pin.setAttribute("y", "15");
+    pin.textContent = "◆";
+    group.append(pin);
+  }
   if (node.risk_count) {
     const risk = svg("circle", "risk-dot");
     risk.setAttribute("cx", "151");
@@ -362,6 +376,7 @@ function renderModuleNode(node) {
   const group = svg("g", `module-node${node.changed ? " changed" : ""}`);
   group.setAttribute("transform", `translate(${position.x}, ${position.y})`);
   if (state.selected?.kind === "node" && state.selected.id === node.id) group.classList.add("selected");
+  if (state.pinned.has(node.id)) group.classList.add("pinned");
   const circle = svg("circle");
   circle.setAttribute("r", "26");
   circle.setAttribute("fill", layerColors[node.layer]);
@@ -380,16 +395,6 @@ function renderModuleNode(node) {
 
 function bindNodeInteractions(group, node) {
   group.addEventListener("pointerdown", (event) => startNodeDrag(event, node));
-  group.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (state.dragging?.moved) return;
-    if (node.graphType === "file") {
-      state.expanded.has(node.id) ? state.expanded.delete(node.id) : state.expanded.add(node.id);
-      if (!state.expanded.has(node.id)) removeModulePositions(node.id);
-      startSimulation(100);
-    }
-    selectNode(node);
-  });
   group.addEventListener("mouseenter", (event) => showNodeTooltip(node, event));
   group.addEventListener("mousemove", positionTooltip);
   group.addEventListener("mouseleave", hideTooltip);
@@ -431,6 +436,10 @@ function renderInspectorForNode(node) {
     metrics.textContent = `+${node.additions} −${node.deletions} · ${node.risk_count} findings · ${node.modules.length} modules`;
     header.append(meter, metrics);
   }
+  const positionButton = html("button", "secondary position-button");
+  positionButton.textContent = state.pinned.has(node.id) ? "Release pinned position" : "Pin current position";
+  positionButton.addEventListener("click", () => togglePinned(node.id));
+  header.append(positionButton);
   const link = html("a", "open-diff");
   link.href = `/#file-${slug(node.path)}`;
   link.textContent = "Open file in diff →";
@@ -438,12 +447,42 @@ function renderInspectorForNode(node) {
   root.append(header);
 
   if (node.graphType === "file") {
-    root.append(connectionSection(node), moduleSection(node));
+    root.append(overviewSection(node), reviewNotesSection(node), connectionSection(node), moduleSection(node));
   } else {
     const section = html("section", "inspector-section");
     section.append(textBlock("Module", `${capitalize(node.kind)} declared at line ${node.line}.${node.changed ? " Its declaration is part of this MR." : " It provides context for changed code."}`));
     root.append(section);
   }
+}
+
+function overviewSection(node) {
+  const section = html("section", "inspector-section");
+  const heading = document.createElement("h2");
+  heading.textContent = "Change overview";
+  const copy = html("p", "overview-copy");
+  copy.textContent = node.summary || "This file changed in the MR, but no file-level summary was generated.";
+  section.append(heading, copy);
+  return section;
+}
+
+function reviewNotesSection(node) {
+  const section = html("section", "inspector-section");
+  const heading = document.createElement("h2");
+  const notes = node.review_notes || [];
+  heading.textContent = `Review notes · ${notes.length}`;
+  const list = html("div", "evidence-list");
+  for (const note of notes) {
+    const card = html("article", `review-note ${note.kind} ${note.severity}`);
+    const title = document.createElement("strong");
+    title.textContent = note.title;
+    const summary = document.createElement("span");
+    summary.textContent = note.summary;
+    card.append(title, summary);
+    list.append(card);
+  }
+  if (!notes.length) list.textContent = "No file-specific findings or explanations were generated.";
+  section.append(heading, list);
+  return section;
 }
 
 function renderInspectorForEdge(edge) {
@@ -557,6 +596,7 @@ function bindControls() {
     for (const [id, position] of state.positions) if (position.type === "module") state.positions.delete(id);
     startSimulation(80);
   });
+  document.getElementById("reset-layout").addEventListener("click", resetLayout);
   document.getElementById("zoom-in").addEventListener("click", () => setScale(state.transform.scale * 1.18));
   document.getElementById("zoom-out").addEventListener("click", () => setScale(state.transform.scale / 1.18));
   canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -565,6 +605,10 @@ function bindControls() {
   canvas.addEventListener("pointerup", endPointerAction);
   canvas.addEventListener("pointercancel", endPointerAction);
   canvas.addEventListener("click", () => {
+    if (state.suppressCanvasClick) {
+      state.suppressCanvasClick = false;
+      return;
+    }
     if (state.panning?.moved) return;
     state.selected = null;
     renderEmptyInspector();
@@ -576,7 +620,14 @@ function bindControls() {
 function startNodeDrag(event, node) {
   event.stopPropagation();
   const position = state.positions.get(node.id);
-  state.dragging = { id: node.id, startX: event.clientX, startY: event.clientY, moved: false };
+  state.dragging = {
+    id: node.id,
+    node,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+    wasPinned: state.pinned.has(node.id),
+  };
   position.fixed = true;
   canvas.setPointerCapture(event.pointerId);
 }
@@ -606,15 +657,54 @@ function onPointerMove(event) {
   }
 }
 
-function endPointerAction() {
+function endPointerAction(event) {
   if (state.dragging) {
-    const position = state.positions.get(state.dragging.id);
-    position.fixed = false;
+    const drag = state.dragging;
+    const position = state.positions.get(drag.id);
+    position.fixed = drag.moved || drag.wasPinned;
+    if (drag.moved) state.pinned.add(drag.id);
     state.dragging = null;
-    startSimulation(35);
+    state.suppressCanvasClick = true;
+    if (drag.moved) persistLayout();
+    if (event.type !== "pointercancel") {
+      if (!drag.moved && drag.node.graphType === "file") {
+        state.expanded.has(drag.id) ? state.expanded.delete(drag.id) : state.expanded.add(drag.id);
+        if (!state.expanded.has(drag.id)) removeModulePositions(drag.id);
+        startSimulation(100);
+      }
+      selectNode(drag.node);
+    } else {
+      renderGraph();
+    }
   }
   state.panning = null;
   canvas.classList.remove("panning");
+}
+
+function togglePinned(id) {
+  const position = state.positions.get(id);
+  if (!position) return;
+  if (state.pinned.has(id)) {
+    state.pinned.delete(id);
+    position.fixed = false;
+    startSimulation(70);
+  } else {
+    state.pinned.add(id);
+    position.fixed = true;
+    renderGraph();
+  }
+  persistLayout();
+  const node = visibleNodes().find((item) => item.id === id);
+  if (node) renderInspectorForNode(node);
+}
+
+function resetLayout() {
+  state.pinned.clear();
+  state.positions.clear();
+  localStorage.removeItem(layoutStorageKey());
+  initializePositions(false);
+  startSimulation(220);
+  window.setTimeout(fitGraph, 350);
 }
 
 function onWheel(event) {
@@ -665,6 +755,23 @@ function removeModulePositions(parentId) {
   for (const [id, position] of state.positions) {
     if (position.type === "module" && id.startsWith(`module:${fileNode(parentId).path}:`)) state.positions.delete(id);
   }
+}
+
+function layoutStorageKey() { return `hmrp-graph:${state.context.repository}:${state.context.head_sha}`; }
+function loadLayout() {
+  try {
+    return JSON.parse(localStorage.getItem(layoutStorageKey()) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+function persistLayout() {
+  const positions = {};
+  for (const id of state.pinned) {
+    const position = state.positions.get(id);
+    if (position) positions[id] = { x: position.x, y: position.y };
+  }
+  localStorage.setItem(layoutStorageKey(), JSON.stringify({ positions, pinned: [...state.pinned] }));
 }
 
 function curvedPath(source, target) {

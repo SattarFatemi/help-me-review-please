@@ -25,6 +25,11 @@ def build_relationship_graph(
     changed_files = [item for item in context.get("files", []) if isinstance(item, dict)]
     changed_ranges = ranges_by_path(context.get("hunks", []))
     annotations = annotations_by_path((analysis or {}).get("annotations", []))
+    file_summaries = {
+        str(item.get("path")): str(item.get("summary", ""))
+        for item in (analysis or {}).get("files", [])
+        if isinstance(item, dict) and item.get("path")
+    }
     sources: dict[str, str] = {}
     nodes: list[dict[str, Any]] = []
 
@@ -50,6 +55,24 @@ def build_relationship_graph(
                 "deletions": deletions,
                 "annotation_count": len(file_annotations),
                 "risk_count": sum(1 for entry in file_annotations if entry.get("kind") == "finding"),
+                "summary": file_summaries.get(path, ""),
+                "review_notes": [
+                    {
+                        "id": str(entry.get("id", "")),
+                        "kind": str(entry.get("kind", "explanation")),
+                        "category": str(entry.get("category", "explanation")),
+                        "severity": str(entry.get("severity", "info")),
+                        "title": str(entry.get("title", "")),
+                        "summary": str(entry.get("summary", "")),
+                    }
+                    for entry in sorted(
+                        file_annotations,
+                        key=lambda value: (
+                            value.get("kind") != "finding",
+                            {"high": 0, "medium": 1, "low": 2, "info": 3}.get(value.get("severity"), 4),
+                        ),
+                    )[:20]
+                ],
                 "modules": extract_modules(path, source, changed_ranges.get(path, [])),
             }
         )

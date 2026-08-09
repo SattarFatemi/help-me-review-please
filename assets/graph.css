@@ -57,6 +57,7 @@ input[type="search"] { width: 100%; margin-bottom: 8px; padding: 9px 10px; borde
 input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(97,168,255,.11); }
 .button-row { display: flex; gap: 7px; }
 .button-row button { flex: 1; }
+.full-button { width: 100%; margin-top: 7px; }
 .edge-filters, .legend { display: flex; flex-direction: column; gap: 6px; }
 .filter-row, .legend-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
 .filter-row { cursor: pointer; padding: 5px 7px; border: 1px solid transparent; border-radius: 6px; }
@@ -92,6 +93,7 @@ kbd { display: inline-block; min-width: 40px; text-align: center; border: 1px so
 .file-node { cursor: pointer; }
 .file-node .node-body { fill: rgba(17,24,40,.95); stroke: rgba(139,157,195,.32); stroke-width: 1.2; transition: stroke .18s, filter .18s, opacity .18s; }
 .file-node:hover .node-body, .file-node.selected .node-body { stroke: var(--blue); filter: url(#node-glow); }
+.file-node.pinned .node-body { stroke-dasharray: 3 3; }
 .file-node.dimmed { opacity: .15; }
 .file-node.search-match .node-body { stroke: var(--yellow); stroke-width: 2.2; filter: url(#node-glow); }
 .node-accent { pointer-events: none; }
@@ -100,11 +102,13 @@ kbd { display: inline-block; min-width: 40px; text-align: center; border: 1px so
 .node-metric { font-size: 9px; font-weight: 700; pointer-events: none; }
 .expand-indicator { fill: var(--muted); font-size: 11px; pointer-events: none; }
 .risk-dot { fill: var(--red); filter: drop-shadow(0 0 4px rgba(255,107,120,.7)); }
+.pin-mark { fill: var(--cyan); font-size: 9px; pointer-events: none; }
 
 .module-node { cursor: pointer; }
 .module-node circle { fill: rgba(19,28,47,.96); stroke: rgba(139,157,195,.35); stroke-width: 1; }
 .module-node.changed circle { stroke: var(--yellow); filter: drop-shadow(0 0 5px rgba(245,215,110,.24)); }
 .module-node:hover circle, .module-node.selected circle { stroke: var(--cyan); stroke-width: 2; }
+.module-node.pinned circle { stroke-dasharray: 3 3; }
 .module-node text { fill: var(--text); font-size: 9px; pointer-events: none; }
 .module-node .module-kind { fill: var(--muted); font-size: 7px; text-transform: uppercase; }
 
@@ -118,6 +122,13 @@ kbd { display: inline-block; min-width: 40px; text-align: center; border: 1px so
 .change-meter .added { background: var(--green); }
 .change-meter .deleted { background: var(--red); }
 .metric-line { color: var(--muted); font-size: 11px; }
+.overview-copy { margin: 0; color: #cbd5ea; line-height: 1.6; }
+.review-note { padding: 8px 9px; border: 1px solid var(--border); border-left: 3px solid var(--blue); border-radius: 7px; background: rgba(255,255,255,.025); }
+.review-note.finding { border-left-color: var(--orange); }
+.review-note.high { border-left-color: var(--red); }
+.review-note strong { display: block; margin-bottom: 3px; font-size: 11px; }
+.review-note span { display: block; color: var(--muted); font-size: 10px; }
+.position-button { width: 100%; margin-top: 9px; }
 .connection-list, .module-list, .evidence-list { display: flex; flex-direction: column; gap: 6px; }
 .connection-item, .module-item { width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 7px; background: rgba(255,255,255,.025); padding: 7px 8px; }
 .connection-item strong, .module-item strong { display: block; color: var(--text); font-size: 11px; }
