@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "overview", "files", "annotations"],
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {"type": "integer", "const": 1},
     "overview": {
       "type": "object",
       "additionalProperties": false,
@@ -35,10 +35,10 @@
         "required": ["id", "kind", "category", "severity", "confidence", "title", "summary", "details", "evidence", "suggested_comment", "anchors"],
         "properties": {
           "id": {"type": "string", "minLength": 1},
-          "kind": {"enum": ["explanation", "finding"]},
-          "category": {"enum": ["architecture", "maintainability", "correctness", "security", "performance", "operations", "tests", "explanation"]},
-          "severity": {"enum": ["info", "low", "medium", "high"]},
-          "confidence": {"enum": ["low", "medium", "high"]},
+          "kind": {"type": "string", "enum": ["explanation", "finding"]},
+          "category": {"type": "string", "enum": ["architecture", "maintainability", "correctness", "security", "performance", "operations", "tests", "explanation"]},
+          "severity": {"type": "string", "enum": ["info", "low", "medium", "high"]},
+          "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
           "title": {"type": "string"},
           "summary": {"type": "string"},
           "details": {"type": "string"},
@@ -54,7 +54,7 @@
               "properties": {
                 "hunk_id": {"type": "string"},
                 "path": {"type": "string"},
-                "side": {"enum": ["old", "new", "both"]},
+                "side": {"type": "string", "enum": ["old", "new", "both"]},
                 "start_line": {"type": "integer", "minimum": 0},
                 "end_line": {"type": "integer", "minimum": 0}
               }

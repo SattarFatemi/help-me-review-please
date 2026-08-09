@@ -14,6 +14,8 @@ It helps reviewers understand changes faster, focus on architecture and reposito
 - Per-hunk review progress
 - Selected-line questions through read-only, ephemeral `codex exec` calls
 - Editable review queue with clipboard export
+- Interactive MR relationship graph with expandable file modules
+- Dependency, call, test, event, queue, and other async relationship visualization
 - No GitLab token or hosted service required
 
 ## Requirements
@@ -76,12 +78,16 @@ help-me-review-please/
 ├── agents/openai.yaml
 ├── assets/
 │   ├── app.js
+│   ├── graph.css
+│   ├── graph.html
+│   ├── graph.js
 │   ├── index.html
 │   └── styles.css
 ├── references/
 │   ├── analysis-schema.json
 │   └── question-answer-schema.json
 └── scripts/
+    ├── build_relationship_graph.py
     ├── collect_review_context.py
     ├── launch_review.py
     └── review_server.py
@@ -94,6 +100,7 @@ Run the basic checks from the repository root:
 ```bash
 python3 -m py_compile scripts/*.py
 node --check assets/app.js
+node --check assets/graph.js
 python3 -m json.tool references/analysis-schema.json >/dev/null
 python3 -m json.tool references/question-answer-schema.json >/dev/null
 ```

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MR Relationship Graph · Help Me Review Please</title>
+  <link rel="stylesheet" href="/graph.css">
+</head>
+<body>
+  <header class="graph-topbar">
+    <div class="brand">
+      <div class="brand-mark">⌁</div>
+      <div>
+        <h1>MR Relationship Graph</h1>
+        <p id="branch-meta">Mapping changed files and their relationships…</p>
+      </div>
+    </div>
+    <nav class="view-nav" aria-label="Review views">
+      <a href="/">Diff</a>
+      <a class="active" href="/graph.html">Graph</a>
+    </nav>
+  </header>
+
+  <main class="graph-layout">
+    <aside class="control-panel">
+      <section class="hero-card">
+        <span class="eyebrow">Review Map</span>
+        <h2>See the change as a system</h2>
+        <p>Follow dependencies, reveal async boundaries, and expand files into their changed modules.</p>
+      </section>
+
+      <section>
+        <div id="stats" class="stats"></div>
+      </section>
+
+      <section>
+        <label class="search-label" for="graph-search">Find a file or module</label>
+        <input id="graph-search" type="search" placeholder="admin, repository, SendPush…">
+        <div class="button-row">
+          <button id="fit-graph">Fit graph</button>
+          <button id="collapse-all" class="secondary">Collapse</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Relationships</h2>
+        <div id="edge-filters" class="edge-filters"></div>
+      </section>
+
+      <section>
+        <h2>Layers</h2>
+        <div id="layer-legend" class="legend"></div>
+      </section>
+
+      <section class="tips">
+        <h2>Controls</h2>
+        <p><kbd>Click</kbd> a file to expand modules.</p>
+        <p><kbd>Drag</kbd> nodes to reorganize the map.</p>
+        <p><kbd>Scroll</kbd> to zoom and drag the background to pan.</p>
+      </section>
+    </aside>
+
+    <section class="canvas-shell">
+      <div class="canvas-toolbar">
+        <div id="graph-status">Preparing graph…</div>
+        <div class="toolbar-actions">
+          <button id="zoom-out" class="icon-button" aria-label="Zoom out">−</button>
+          <span id="zoom-label">100%</span>
+          <button id="zoom-in" class="icon-button" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <svg id="graph-canvas" role="img" aria-label="Merge request file relationship graph">
+        <defs>
+          <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z"></path>
+          </marker>
+          <marker id="arrow-async" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z"></path>
+          </marker>
+          <filter id="node-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="blur"></feGaussianBlur>
+            <feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+          </filter>
+        </defs>
+        <g id="viewport">
+          <g id="edge-layer"></g>
+          <g id="internal-edge-layer"></g>
+          <g id="node-layer"></g>
+        </g>
+      </svg>
+      <div id="empty-state" class="empty-state" hidden>No relationships match the current filters.</div>
+    </section>
+
+    <aside class="inspector">
+      <div id="inspector-content" class="inspector-empty">
+        <div class="inspector-orbit">⌁</div>
+        <h2>Explore the MR</h2>
+        <p>Select a file, module, or relationship to see why it matters and how it connects to the rest of the change.</p>
+      </div>
+    </aside>
+  </main>
+
+  <div id="graph-tooltip" class="graph-tooltip" hidden></div>
+  <script src="/graph.js"></script>
+</body>
+</html>

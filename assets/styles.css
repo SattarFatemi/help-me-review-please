@@ -32,6 +32,10 @@ h3 { font-size: 14px; margin-bottom: 6px; }
 .topbar p { margin: 0; color: var(--muted); }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .progress-label { color: var(--muted); margin-right: 4px; }
+.view-nav { display: flex; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.view-nav a { color: var(--muted); text-decoration: none; padding: 4px 9px; border-radius: 5px; }
+.view-nav a:hover { color: var(--text); }
+.view-nav a.active { color: var(--text); background: var(--panel-2); }
 
 .layout { display: grid; grid-template-columns: 260px minmax(500px, 1fr) 330px; min-height: calc(100vh - 66px); }
 .sidebar, .details { position: sticky; top: 66px; height: calc(100vh - 66px); overflow: auto; background: var(--panel); }

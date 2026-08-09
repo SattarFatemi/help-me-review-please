@@ -5,7 +5,7 @@ description: Review a coworker's merge-request branch in a local browser interfa
 
 # Help Me Review Please
 
-Review the checked-out branch, produce evidence-backed annotations, and launch the bundled local UI. Keep the repository unchanged.
+Review the checked-out branch, produce evidence-backed annotations, and launch the bundled local UI with diff and relationship-graph views. Keep the repository unchanged.
 
 ## Workflow
 
@@ -32,6 +32,8 @@ python3 <skill-dir>/scripts/launch_review.py \
 ```
 
 8. Return the printed local URL prominently. Mention that the server is loopback-only and temporary. Keep the response short; the detailed review belongs in the UI.
+
+The UI includes `/graph.html`, which maps changed files, lets reviewers expand files into symbols or configuration sections, and highlights direct and asynchronous relationships inferred from repository evidence.
 
 ## Review Priorities
 

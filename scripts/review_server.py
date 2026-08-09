@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from build_relationship_graph import build_relationship_graph
+
 
 MAX_REQUEST_BYTES = 1_000_000
 
@@ -24,6 +26,7 @@ class ReviewServer(ThreadingHTTPServer):
     analysis: dict[str, Any]
     assets_dir: Path
     answer_schema: Path
+    graph: dict[str, Any]
 
 
 class ReviewHandler(SimpleHTTPRequestHandler):
@@ -42,6 +45,9 @@ class ReviewHandler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/session":
             self.send_json({"context": self.server.context, "analysis": self.server.analysis})
+            return
+        if path == "/api/graph":
+            self.send_json(self.server.graph)
             return
         if path == "/health":
             self.send_json({"ok": True})
@@ -158,14 +164,14 @@ def ask_codex(
         process = subprocess.run(
             [
                 "codex",
-                "exec",
-                "--ephemeral",
-                "--sandbox",
-                "read-only",
                 "--ask-for-approval",
                 "never",
+                "--sandbox",
+                "read-only",
                 "--cd",
                 str(repository),
+                "exec",
+                "--ephemeral",
                 "--output-schema",
                 str(answer_schema),
                 "--output-last-message",
@@ -209,6 +215,7 @@ def main() -> int:
     server = ReviewServer((args.host, args.port), ReviewHandler)
     server.context = load_json(Path(args.context).resolve())
     server.analysis = load_json(Path(args.analysis).resolve())
+    server.graph = build_relationship_graph(server.context, server.analysis)
     server.assets_dir = skill_dir / "assets"
     server.answer_schema = skill_dir / "references" / "question-answer-schema.json"
 

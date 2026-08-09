@@ -6,6 +6,6 @@
   "properties": {
     "answer": {"type": "string"},
     "draft_comment": {"type": "string"},
-    "confidence": {"enum": ["low", "medium", "high"]}
+    "confidence": {"type": "string", "enum": ["low", "medium", "high"]}
   }
 }
