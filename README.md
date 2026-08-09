@@ -16,6 +16,8 @@ It helps reviewers understand changes faster, focus on architecture and reposito
 - Editable review queue with clipboard export
 - Interactive MR relationship graph with expandable file modules
 - Dependency, call, test, event, queue, and other async relationship visualization
+- Persistent graph positions, expansion, selection, filters, and viewport across page navigation
+- Selected diff lines can focus their corresponding file node in the graph
 - No GitLab token or hosted service required
 
 ## Requirements

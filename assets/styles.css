@@ -84,7 +84,7 @@ h3 { font-size: 14px; margin-bottom: 6px; }
 .draft-button { margin-top: 8px; }
 
 textarea { width: 100%; resize: vertical; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); padding: 8px; margin-bottom: 8px; }
-.question-actions { display: flex; gap: 7px; }
+.question-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .question-result { margin-top: 10px; }
 .spinner { color: var(--blue); }
 

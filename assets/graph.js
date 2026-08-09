@@ -27,6 +27,7 @@ const state = {
   panning: null,
   simulationFrame: null,
   suppressCanvasClick: false,
+  restoredPositions: {},
 };
 
 const canvas = document.getElementById("graph-canvas");
@@ -40,21 +41,31 @@ async function boot() {
   const session = await sessionResponse.json();
   state.context = session.context;
   state.graph = await graphResponse.json();
-  initializePositions();
+  const saved = loadLayout();
+  initializePositions(saved);
   renderMeta();
   renderStats();
   renderFilters();
   renderLegend();
   bindControls();
-  startSimulation(230);
-  requestAnimationFrame(fitGraph);
+  renderGraph();
+  restoreWorkspace(saved);
+  if (!Object.keys(saved.positions || {}).length) {
+    startSimulation(230);
+    requestAnimationFrame(fitGraph);
+  }
+  const focusId = new URLSearchParams(window.location.search).get("focus");
+  if (focusId) requestAnimationFrame(() => focusFileNode(focusId));
 }
 
-function initializePositions(useSaved = true) {
+function initializePositions(saved = {}) {
   const width = Math.max(canvas.clientWidth, 800);
   const height = Math.max(canvas.clientHeight, 600);
-  const saved = useSaved ? loadLayout() : { positions: {}, pinned: [] };
   state.pinned = new Set(saved.pinned || []);
+  state.expanded = new Set(saved.expanded || []);
+  state.hiddenEdgeTypes = new Set(saved.hiddenEdgeTypes || []);
+  state.query = saved.query || "";
+  state.restoredPositions = saved.positions || {};
   const grouped = new Map();
   for (const node of state.graph.nodes) {
     if (!grouped.has(node.layer)) grouped.set(node.layer, []);
@@ -126,6 +137,7 @@ function renderFilters() {
       state.hiddenEdgeTypes.has(type) ? state.hiddenEdgeTypes.delete(type) : state.hiddenEdgeTypes.add(type);
       renderFilters();
       renderGraph();
+      persistLayout();
     });
     root.append(row);
   }
@@ -174,7 +186,10 @@ function startSimulation(iterations = 120) {
     renderGraph();
     remaining -= 1;
     if (remaining > 0) state.simulationFrame = requestAnimationFrame(tick);
-    else state.simulationFrame = null;
+    else {
+      state.simulationFrame = null;
+      persistLayout();
+    }
   };
   tick();
 }
@@ -253,14 +268,16 @@ function ensureModulePositions(nodes) {
       if (state.positions.has(module.id)) return;
       const angle = Math.PI * 2 * index / Math.max(modules.length, 1);
       const radius = 115 + Math.floor(index / 14) * 48;
+      const savedPosition = state.restoredPositions[module.id];
       state.positions.set(module.id, {
         id: module.id,
         type: "module",
-        x: parent.x + Math.cos(angle) * radius,
-        y: parent.y + Math.sin(angle) * radius,
+        x: savedPosition?.x ?? parent.x + Math.cos(angle) * radius,
+        y: savedPosition?.y ?? parent.y + Math.sin(angle) * radius,
         vx: 0,
         vy: 0,
         layer: module.layer,
+        fixed: state.pinned.has(module.id),
       });
     });
   }
@@ -268,6 +285,7 @@ function ensureModulePositions(nodes) {
 
 function renderGraph() {
   const nodes = visibleNodes();
+  ensureModulePositions(nodes);
   const edges = visibleEdges();
   const connected = connectedIds(state.selected);
   edgeLayer.replaceChildren();
@@ -404,12 +422,14 @@ function selectNode(node) {
   state.selected = { kind: "node", id: node.id };
   renderInspectorForNode(node);
   renderGraph();
+  persistLayout();
 }
 
 function selectEdge(edge) {
   state.selected = { kind: "edge", id: edge.id };
   renderInspectorForEdge(edge);
   renderGraph();
+  persistLayout();
 }
 
 function renderInspectorForNode(node) {
@@ -443,6 +463,7 @@ function renderInspectorForNode(node) {
   const link = html("a", "open-diff");
   link.href = `/#file-${slug(node.path)}`;
   link.textContent = "Open file in diff →";
+  link.addEventListener("click", persistLayout);
   header.append(link);
   root.append(header);
 
@@ -586,9 +607,12 @@ function connectedIds(selected) {
 }
 
 function bindControls() {
-  document.getElementById("graph-search").addEventListener("input", (event) => {
+  const search = document.getElementById("graph-search");
+  search.value = state.query;
+  search.addEventListener("input", (event) => {
     state.query = event.target.value.trim().toLowerCase();
     renderGraph();
+    persistLayout();
   });
   document.getElementById("fit-graph").addEventListener("click", fitGraph);
   document.getElementById("collapse-all").addEventListener("click", () => {
@@ -613,8 +637,13 @@ function bindControls() {
     state.selected = null;
     renderEmptyInspector();
     renderGraph();
+    persistLayout();
   });
   window.addEventListener("resize", () => requestAnimationFrame(fitGraph));
+  window.addEventListener("pagehide", persistLayout);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") persistLayout();
+  });
 }
 
 function startNodeDrag(event, node) {
@@ -677,6 +706,7 @@ function endPointerAction(event) {
       renderGraph();
     }
   }
+  if (state.panning?.moved) persistLayout();
   state.panning = null;
   canvas.classList.remove("panning");
 }
@@ -700,9 +730,18 @@ function togglePinned(id) {
 
 function resetLayout() {
   state.pinned.clear();
+  state.expanded.clear();
+  state.hiddenEdgeTypes.clear();
+  state.selected = null;
+  state.query = "";
+  state.transform = { x: 0, y: 0, scale: 1 };
   state.positions.clear();
+  state.restoredPositions = {};
   localStorage.removeItem(layoutStorageKey());
-  initializePositions(false);
+  initializePositions({});
+  document.getElementById("graph-search").value = "";
+  renderFilters();
+  renderEmptyInspector();
   startSimulation(220);
   window.setTimeout(fitGraph, 350);
 }
@@ -718,6 +757,7 @@ function onWheel(event) {
   state.transform.x = mouseX - before.x * nextScale;
   state.transform.y = mouseY - before.y * nextScale;
   applyTransform();
+  persistLayout();
 }
 
 function setScale(scale) {
@@ -728,6 +768,7 @@ function setScale(scale) {
   state.transform.x = width / 2 - center.x * state.transform.scale;
   state.transform.y = height / 2 - center.y * state.transform.scale;
   applyTransform();
+  persistLayout();
 }
 
 function fitGraph() {
@@ -744,6 +785,7 @@ function fitGraph() {
   state.transform.x = (canvas.clientWidth - width * scale) / 2 - minX * scale;
   state.transform.y = (canvas.clientHeight - height * scale) / 2 - minY * scale;
   applyTransform();
+  persistLayout();
 }
 
 function applyTransform() {
@@ -767,11 +809,55 @@ function loadLayout() {
 }
 function persistLayout() {
   const positions = {};
-  for (const id of state.pinned) {
-    const position = state.positions.get(id);
-    if (position) positions[id] = { x: position.x, y: position.y };
+  for (const [id, position] of state.positions) {
+    positions[id] = { x: position.x, y: position.y };
   }
-  localStorage.setItem(layoutStorageKey(), JSON.stringify({ positions, pinned: [...state.pinned] }));
+  localStorage.setItem(layoutStorageKey(), JSON.stringify({
+    positions,
+    pinned: [...state.pinned],
+    expanded: [...state.expanded],
+    hiddenEdgeTypes: [...state.hiddenEdgeTypes],
+    selected: state.selected,
+    query: state.query,
+    transform: state.transform,
+  }));
+}
+
+function restoreWorkspace(saved) {
+  if (saved.transform && Number.isFinite(saved.transform.scale)) {
+    state.transform = {
+      x: Number(saved.transform.x) || 0,
+      y: Number(saved.transform.y) || 0,
+      scale: clamp(Number(saved.transform.scale) || 1, .2, 2.6),
+    };
+  }
+  state.selected = saved.selected || null;
+  if (state.selected?.kind === "node") {
+    const node = visibleNodes().find((item) => item.id === state.selected.id);
+    if (node) renderInspectorForNode(node);
+    else state.selected = null;
+  } else if (state.selected?.kind === "edge") {
+    const edge = state.graph.edges.find((item) => item.id === state.selected.id);
+    if (edge) renderInspectorForEdge(edge);
+    else state.selected = null;
+  }
+  if (!state.selected) renderEmptyInspector();
+  renderGraph();
+  applyTransform();
+}
+
+function focusFileNode(id) {
+  const node = fileNode(id);
+  const position = state.positions.get(id);
+  if (!node || !position) return;
+  state.selected = { kind: "node", id };
+  renderInspectorForNode({ ...node, graphType: "file" });
+  state.transform.x = canvas.clientWidth / 2 - position.x * state.transform.scale;
+  state.transform.y = canvas.clientHeight / 2 - position.y * state.transform.scale;
+  renderGraph();
+  applyTransform();
+  persistLayout();
+  window.history.replaceState({}, "", "/graph.html");
 }
 
 function curvedPath(source, target) {

@@ -315,6 +315,7 @@ function updateSelection() {
   byId("selection-label").textContent = lines.length ? `${lines.length} line${lines.length === 1 ? "" : "s"} selected in ${lines[0].path}` : "No lines selected; the question or comment will apply to the whole MR.";
   byId("ask-button").disabled = !hasText;
   byId("add-comment-button").disabled = !hasText;
+  byId("show-in-graph-button").disabled = !lines.length;
 }
 
 async function askQuestion() {
@@ -373,6 +374,13 @@ function addManualComment() {
   updateSelection();
 }
 
+function showSelectionInGraph() {
+  const lines = selectedLines();
+  if (!lines.length) return;
+  const nodeId = `file:${lines[0].path}`;
+  window.location.href = `/graph.html?focus=${encodeURIComponent(nodeId)}`;
+}
+
 function addComment(location, text) {
   state.queue.push({ id: crypto.randomUUID(), location, text });
   persistState();
@@ -419,6 +427,7 @@ function bindActions() {
   byId("question-input").addEventListener("input", updateSelection);
   byId("ask-button").addEventListener("click", askQuestion);
   byId("add-comment-button").addEventListener("click", addManualComment);
+  byId("show-in-graph-button").addEventListener("click", showSelectionInGraph);
   byId("copy-all").addEventListener("click", () => {
     if (!state.queue.length) return toast("Review queue is empty");
     copyText(state.queue.map(formatComment).join("\n\n---\n\n"));
