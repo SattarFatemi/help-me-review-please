@@ -154,9 +154,10 @@ function renderFiles() {
       label.append(summaryElement);
     }
     header.append(label);
-    card.append(header);
+    const content = element("div", "file-content");
 
-    for (const hunk of file.hunks) card.append(renderHunk(file, hunk));
+    for (const hunk of file.hunks) content.append(renderHunk(file, hunk));
+    card.append(header, content);
     root.append(card);
   }
 }
