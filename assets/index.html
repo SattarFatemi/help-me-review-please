@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help Me Review Please</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Help Me Review Please</h1>
+      <p id="branch-meta">Loading review…</p>
+    </div>
+    <div class="top-actions">
+      <span id="progress-label" class="progress-label"></span>
+      <button id="copy-all" class="secondary">Copy comments</button>
+      <button id="stop-server" class="danger">Stop server</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section>
+        <h2>Overview</h2>
+        <p id="overview-summary"></p>
+        <p id="overview-intent" class="muted"></p>
+      </section>
+      <section>
+        <h2>Filters</h2>
+        <div id="filters" class="filters"></div>
+      </section>
+      <section>
+        <h2>Files</h2>
+        <nav id="file-list" class="file-list"></nav>
+      </section>
+      <section>
+        <h2>Review Queue</h2>
+        <div id="review-queue" class="review-queue empty">No draft comments yet.</div>
+      </section>
+    </aside>
+
+    <section id="diff-root" class="diff-root" aria-label="Unified diff"></section>
+
+    <aside class="details">
+      <section>
+        <h2>Details</h2>
+        <div id="details-content" class="empty-state">Click an annotation marker to inspect it.</div>
+      </section>
+      <section class="question-section">
+        <h2>Ask About Lines</h2>
+        <p id="selection-label" class="muted">Select one or more diff lines.</p>
+        <textarea id="question-input" rows="4" placeholder="Why is this placed here? Is there an existing pattern?"></textarea>
+        <button id="ask-button" disabled>Ask Codex</button>
+        <div id="question-result"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="hover-card" class="hover-card" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

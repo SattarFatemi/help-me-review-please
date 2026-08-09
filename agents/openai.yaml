@@ -1,0 +1,4 @@
+interface:
+  display_name: "Help Me Review Please"
+  short_description: "Review a branch in a local annotated diff UI"
+  default_prompt: "Use $help-me-review-please to review the current branch and open the local annotated diff interface."
