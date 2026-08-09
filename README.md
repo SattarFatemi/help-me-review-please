@@ -4,6 +4,8 @@
 
 It helps reviewers understand changes faster, focus on architecture and repository fit, track which hunks they have reviewed, ask questions about selected lines, and prepare comments for GitLab without granting the tool permission to post them.
 
+![Help Me Review Please interface](assets/footages/help-me-review-please-banner.png)
+
 ## Features
 
 - Unified diff served on `127.0.0.1`
@@ -82,6 +84,8 @@ help-me-review-please/
 ├── agents/openai.yaml
 ├── assets/
 │   ├── app.js
+│   ├── footages/
+│   │   └── help-me-review-please-banner.png
 │   ├── graph.css
 │   ├── graph.html
 │   ├── graph.js
