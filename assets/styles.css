@@ -52,7 +52,7 @@ h3 { font-size: 14px; margin-bottom: 6px; }
 .file-list a:hover { background: var(--panel-2); }
 
 .file-card { margin-bottom: 18px; scroll-margin-top: 78px; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: #0d1117; }
-.file-header { position: sticky; top: 66px; z-index: 8; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 11px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+.file-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 11px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
 .file-header code { overflow-wrap: anywhere; }
 .file-summary { color: var(--muted); font-size: 12px; margin-left: 10px; }
 .file-content { overflow-x: auto; overflow-y: hidden; }
