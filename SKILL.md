@@ -52,7 +52,7 @@ Distinguish severity from confidence. Do not invent concerns to fill categories.
 ## Annotation Rules
 
 - Use hunk IDs exactly as provided in `context.json`.
-- Anchor modified or added behavior to new-side lines and deleted behavior to old-side lines.
+- Anchor modified or added behavior directly to actual `+` lines on the new side and deleted behavior directly to actual `-` lines on the old side. Do not anchor annotations to nearby unchanged context lines; refer to that context in `details` or `evidence` instead.
 - For each file, write a concise two-sentence summary covering what changed and the file's role in the MR.
 - For each annotation, use `summary` to explain the observable behavior change in one or two sentences. Use `details` for two or three concise sentences covering how the code participates in the wider flow, why the implementation matters, and what the reviewer should verify.
 - Describe behavior and intent rather than merely restating syntax. Keep hover summaries short; put supporting reasoning in `details` and concrete repository references in `evidence`.

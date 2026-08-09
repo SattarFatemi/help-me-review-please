@@ -31,6 +31,7 @@ def validate_inputs(context_path: Path, analysis_path: Path) -> None:
         for hunk in hunks
         if isinstance(hunk, dict) and hunk.get("id") and hunk.get("path")
     }
+    changed_lines = changed_lines_by_hunk(hunks)
     explained_hunks: set[str] = set()
     annotation_ids: set[str] = set()
     for annotation in annotations:
@@ -60,12 +61,58 @@ def validate_inputs(context_path: Path, analysis_path: Path) -> None:
             end_line = anchor.get("end_line")
             if not isinstance(start_line, int) or not isinstance(end_line, int) or start_line < 0 or end_line < start_line:
                 raise RuntimeError(f"annotation {annotation_id} has an invalid line range")
+            if not anchor_overlaps_changed_line(anchor, changed_lines.get(hunk_id, {})):
+                raise RuntimeError(
+                    f"annotation {annotation_id} anchor in {hunk_id} does not overlap an added or deleted line"
+                )
             if kind == "explanation":
                 explained_hunks.add(hunk_id)
 
     missing = sorted(set(hunk_paths) - explained_hunks)
     if missing:
         raise RuntimeError(f"analysis is missing explanation coverage for hunks: {', '.join(missing)}")
+
+
+def changed_lines_by_hunk(hunks: list[object]) -> dict[str, dict[str, set[int]]]:
+    result: dict[str, dict[str, set[int]]] = {}
+    for hunk in hunks:
+        if not isinstance(hunk, dict) or not hunk.get("id"):
+            continue
+        old_line = hunk.get("old_start")
+        new_line = hunk.get("new_start")
+        if not isinstance(old_line, int) or not isinstance(new_line, int):
+            continue
+        changed = {"old": set(), "new": set()}
+        patch = hunk.get("patch", [])
+        for raw in patch[1:] if isinstance(patch, list) else []:
+            if not isinstance(raw, str) or raw.startswith("\\ No newline"):
+                continue
+            if raw.startswith("+"):
+                changed["new"].add(new_line)
+                new_line += 1
+            elif raw.startswith("-"):
+                changed["old"].add(old_line)
+                old_line += 1
+            else:
+                old_line += 1
+                new_line += 1
+        result[str(hunk["id"])] = changed
+    return result
+
+
+def anchor_overlaps_changed_line(
+    anchor: dict[str, object], changed: dict[str, set[int]]
+) -> bool:
+    start_line = anchor.get("start_line")
+    end_line = anchor.get("end_line")
+    side = anchor.get("side")
+    if not isinstance(start_line, int) or not isinstance(end_line, int):
+        return False
+    sides = ("old", "new") if side == "both" else (str(side),)
+    return any(
+        any(start_line <= line <= end_line for line in changed.get(candidate, set()))
+        for candidate in sides
+    )
 
 
 def main() -> int:

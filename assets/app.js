@@ -8,6 +8,7 @@ const state = {
   selected: new Set(),
   lastSelected: null,
   lineById: new Map(),
+  annotationsByLine: new Map(),
   queue: [],
   reviewed: new Set(),
   reasoningEffort: "medium",
@@ -22,6 +23,7 @@ async function boot() {
   state.context = payload.context;
   state.analysis = payload.analysis;
   state.files = parseDiff(state.context.diff || "");
+  state.annotationsByLine = mapAnnotationsToChangedLines();
   restoreState();
   renderHeader();
   renderFilters();
@@ -219,16 +221,58 @@ function makeMarker(matches) {
   return marker;
 }
 
+function mapAnnotationsToChangedLines() {
+  const mapped = new Map();
+  for (const annotation of annotations()) {
+    for (const anchor of annotation.anchors || []) {
+      const line = markerLineForAnchor(anchor);
+      if (!line) continue;
+      const items = mapped.get(line.id) || [];
+      if (!items.some((item) => item.id === annotation.id)) items.push(annotation);
+      mapped.set(line.id, items);
+    }
+  }
+  return mapped;
+}
+
+function markerLineForAnchor(anchor) {
+  const file = state.files.find((item) => item.path === anchor.path);
+  const hunk = file?.hunks.find((item) => item.id === anchor.hunk_id);
+  if (!hunk) return null;
+  const changed = hunk.lines.filter((line) => lineMatchesSide(line, anchor.side));
+  const anchoredChanges = changed.filter((line) => lineMatchesRange(line, anchor));
+  if (anchoredChanges.length) return anchoredChanges[0];
+  if (changed.length) {
+    return changed.reduce((nearest, line) => (
+      distanceFromAnchor(line, anchor) < distanceFromAnchor(nearest, anchor) ? line : nearest
+    ));
+  }
+  return hunk.lines.find((line) => lineMatchesRange(line, anchor)) || null;
+}
+
+function lineMatchesSide(line, side) {
+  if (side === "new") return line.type === "add";
+  if (side === "old") return line.type === "remove";
+  return line.type === "add" || line.type === "remove";
+}
+
+function lineMatchesRange(line, anchor) {
+  if (anchor.side === "new") return line.newLine !== null && inRange(line.newLine, anchor);
+  if (anchor.side === "old") return line.oldLine !== null && inRange(line.oldLine, anchor);
+  return (line.newLine !== null && inRange(line.newLine, anchor)) || (line.oldLine !== null && inRange(line.oldLine, anchor));
+}
+
+function distanceFromAnchor(line, anchor) {
+  const lineNumber = anchor.side === "old" ? line.oldLine : anchor.side === "new" ? line.newLine : line.newLine ?? line.oldLine;
+  if (lineNumber < anchor.start_line) return anchor.start_line - lineNumber;
+  if (lineNumber > anchor.end_line) return lineNumber - anchor.end_line;
+  return 0;
+}
+
 function annotationsForLine(line) {
-  return annotations().filter((annotation) => {
-    if (state.filters.size && !state.filters.has(annotation.category)) return false;
-    return (annotation.anchors || []).some((anchor) => {
-      if (anchor.hunk_id !== line.hunkId || anchor.path !== line.path) return false;
-      if (anchor.side === "new") return line.newLine !== null && inRange(line.newLine, anchor);
-      if (anchor.side === "old") return line.oldLine !== null && inRange(line.oldLine, anchor);
-      return (line.newLine !== null && inRange(line.newLine, anchor)) || (line.oldLine !== null && inRange(line.oldLine, anchor));
-    });
-  });
+  return (state.annotationsByLine.get(line.id) || []).filter((annotation) => (
+    !state.filters.size || state.filters.has(annotation.category)
+  ));
 }
 
 function inRange(line, anchor) {
