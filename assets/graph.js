@@ -371,19 +371,22 @@ function renderFileNode(node, connected) {
   expand.setAttribute("y", "54");
   expand.textContent = state.expanded.has(node.id) ? "−" : `+${node.modules.length}`;
   group.append(body, accent, title, path, additions, deletions, expand);
-  if (state.pinned.has(node.id)) {
-    const pin = svg("text", "pin-mark");
-    pin.setAttribute("x", "132");
-    pin.setAttribute("y", "15");
-    pin.textContent = "◆";
-    group.append(pin);
-  }
+  let badgeX = 151;
   if (node.risk_count) {
     const risk = svg("circle", "risk-dot");
-    risk.setAttribute("cx", "151");
+    risk.setAttribute("cx", String(badgeX));
     risk.setAttribute("cy", "13");
     risk.setAttribute("r", String(Math.min(4 + node.risk_count, 8)));
     group.append(risk);
+    badgeX -= 20;
+  }
+  if (state.pinned.has(node.id)) {
+    const pin = svg("text", "pin-mark");
+    pin.setAttribute("x", String(badgeX));
+    pin.setAttribute("y", "15");
+    pin.setAttribute("text-anchor", "middle");
+    pin.textContent = "◆";
+    group.append(pin);
   }
   bindNodeInteractions(group, node);
   return group;
