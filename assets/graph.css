@@ -128,7 +128,6 @@ kbd { display: inline-block; min-width: 40px; text-align: center; border: 1px so
 .review-note.high { border-left-color: var(--red); }
 .review-note strong { display: block; margin-bottom: 3px; font-size: 11px; }
 .review-note span { display: block; color: var(--muted); font-size: 10px; }
-.position-button { width: 100%; margin-top: 9px; }
 .connection-list, .module-list, .evidence-list { display: flex; flex-direction: column; gap: 6px; }
 .connection-item, .module-item { width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 7px; background: rgba(255,255,255,.025); padding: 7px 8px; }
 .connection-item strong, .module-item strong { display: block; color: var(--text); font-size: 11px; }

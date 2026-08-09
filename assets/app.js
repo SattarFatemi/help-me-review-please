@@ -27,6 +27,7 @@ async function boot() {
   renderFiles();
   renderQueue();
   bindActions();
+  requestAnimationFrame(scrollToLocationHash);
 }
 
 function parseDiff(diff) {
@@ -448,6 +449,17 @@ function jumpHunk(direction) {
   const current = hunks.findIndex((node) => node.getBoundingClientRect().top > 70);
   const index = Math.max(0, Math.min(hunks.length - 1, (current < 0 ? 0 : current) + direction));
   hunks[index].scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function scrollToLocationHash() {
+  if (!window.location.hash) return;
+  const id = decodeURIComponent(window.location.hash.slice(1));
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView({ block: "start" });
+  const topbar = document.querySelector(".topbar");
+  const offset = (topbar?.getBoundingClientRect().height || 66) + 10;
+  window.scrollBy({ top: -offset, left: 0 });
 }
 
 function isTyping(target) { return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement; }

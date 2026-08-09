@@ -456,10 +456,6 @@ function renderInspectorForNode(node) {
     metrics.textContent = `+${node.additions} −${node.deletions} · ${node.risk_count} findings · ${node.modules.length} modules`;
     header.append(meter, metrics);
   }
-  const positionButton = html("button", "secondary position-button");
-  positionButton.textContent = state.pinned.has(node.id) ? "Release pinned position" : "Pin current position";
-  positionButton.addEventListener("click", () => togglePinned(node.id));
-  header.append(positionButton);
   const link = html("a", "open-diff");
   link.href = `/#file-${slug(node.path)}`;
   link.textContent = "Open file in diff →";
@@ -709,23 +705,6 @@ function endPointerAction(event) {
   if (state.panning?.moved) persistLayout();
   state.panning = null;
   canvas.classList.remove("panning");
-}
-
-function togglePinned(id) {
-  const position = state.positions.get(id);
-  if (!position) return;
-  if (state.pinned.has(id)) {
-    state.pinned.delete(id);
-    position.fixed = false;
-    startSimulation(70);
-  } else {
-    state.pinned.add(id);
-    position.fixed = true;
-    renderGraph();
-  }
-  persistLayout();
-  const node = visibleNodes().find((item) => item.id === id);
-  if (node) renderInspectorForNode(node);
 }
 
 function resetLayout() {
